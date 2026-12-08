@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>App Shelf</title>
+    <meta name="description" content="A shelf of apps. Tap one and its site opens inside the page." />
+    <meta name="theme-color" content="#14120e" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Outfit:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #14120e;
+        --surface: #221e18;
+        --surface-2: #2c271f;
+        --fg: #f4ecdf;
+        --muted: #b3a48e;
+        --accent: #e07a3d;
+        --line: #3c342a;
+        --sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+        --display: "Fraunces", ui-serif, Georgia, serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg); font-family: var(--sans); }
+      button, [role="button"] { cursor: pointer; font: inherit; }
+      button { color: inherit; }
+      .wrap { max-width: 64rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+      .kicker { margin: 0; color: var(--accent); letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.75rem; font-weight: 600; }
+      h1 { margin: 0.25rem 0 0; font-family: var(--display); font-size: clamp(2.4rem, 6vw, 3.2rem); font-weight: 560; line-height: 1; }
+      .lede { max-width: 28rem; color: var(--muted); margin: 0.75rem 0 0; }
+      header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+      .add {
+        height: 2.75rem; border: 0; border-radius: 999px; background: var(--accent); color: var(--bg);
+        font-weight: 650; padding: 0 1rem;
+      }
+      .search {
+        margin-top: 2rem; display: flex; align-items: center; gap: 0.75rem; height: 3rem;
+        background: var(--surface); border-radius: 999px; padding: 0 1rem; box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .search input { flex: 1; height: 100%; border: 0; background: transparent; color: var(--fg); outline: none; font: inherit; }
+      .search input::placeholder { color: var(--muted); }
+      .chips { display: flex; gap: 0.5rem; overflow-x: auto; margin-top: 1rem; padding-bottom: 0.25rem; }
+      .chip {
+        height: 2.75rem; flex: none; border-radius: 999px; border: 0; padding: 0 1rem;
+        background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .chip.on { background: var(--accent); color: var(--bg); box-shadow: none; font-weight: 600; }
+      section { margin-top: 2.5rem; }
+      h2 { margin: 0; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+      @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wrap { padding-left: 1.5rem; padding-right: 1.5rem; } }
+      @media (min-width: 1024px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+      .card {
+        position: relative; display: flex; flex-direction: column; min-height: 100%;
+        background: var(--surface); border-radius: 1rem; padding: 1rem; box-shadow: inset 0 0 0 1px var(--line); text-align: left;
+      }
+      .card:hover { background: var(--surface-2); }
+      .mark { width: 3rem; height: 3rem; border-radius: 0.75rem; background: var(--bg); color: var(--accent); display: grid; place-items: center; }
+      .mark svg { width: 1.5rem; height: 1.5rem; }
+      .card h3 { margin: 1rem 0 0; font-family: var(--display); font-size: 1.25rem; font-weight: 560; }
+      .card p { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.9rem; }
+      .tag { margin-top: auto; padding-top: 1rem; color: var(--accent); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; }
+      .open {
+        position: absolute; inset: 0; border: 0; background: transparent; border-radius: 1rem;
+      }
+      .open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .remove {
+        position: relative; z-index: 1; margin-top: 0.75rem; align-self: flex-start; height: 2.75rem;
+        border: 0; background: transparent; color: var(--muted);
+      }
+      .empty { margin-top: 2.5rem; background: var(--surface); border-radius: 1rem; padding: 2.5rem 1.25rem; text-align: center; box-shadow: inset 0 0 0 1px var(--line); }
+      .empty h2 { color: var(--fg); letter-spacing: 0; text-transform: none; font-family: var(--display); font-size: 1.6rem; }
+      .note { color: var(--muted); margin-top: 0.5rem; }
+      .viewer { height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+      .bar {
+        height: 3.5rem; display: flex; align-items: center; gap: 0.25rem; padding: 0 0.5rem;
+        border-bottom: 1px solid var(--line); flex: none;
+      }
+      .bar button, .bar a {
+        height: 2.75rem; min-width: 2.75rem; display: inline-flex; align-items: center; justify-content: center;
+        gap: 0.25rem; border: 0; background: transparent; color: var(--fg); text-decoration: none; border-radius: 999px; padding: 0 0.7rem;
+      }
+      .titles { min-width: 0; flex: 1; padding: 0 0.35rem; }
+      .titles strong, .titles span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .titles span { color: var(--muted); font-size: 0.75rem; }
+      .stage { position: relative; flex: 1; min-height: 0; background: var(--surface); }
+      .stage iframe { width: 100%; height: 100%; border: 0; background: var(--surface); }
+      .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+      .scrim { position: fixed; inset: 0; background: rgba(20, 18, 14, 0.8); display: grid; place-items: end center; padding: 1rem; }
+      @media (min-width: 640px) { .scrim { place-items: center; } }
+      form.dialog { width: min(100%, 28rem); background: var(--surface); border-radius: 1rem; padding: 1.25rem; box-shadow: inset 0 0 0 1px var(--line); }
+      form.dialog h2 { color: var(--fg); font-family: var(--display); font-size: 1.6rem; letter-spacing: 0; text-transform: none; }
+      label { display: block; margin-top: 0.9rem; color: var(--muted); font-size: 0.9rem; }
+      input.field { margin-top: 0.3rem; width: 100%; height: 2.75rem; border: 0; border-radius: 0.75rem; background: var(--bg); color: var(--fg); padding: 0 0.75rem; box-shadow: inset 0 0 0 1px var(--line); font: inherit; }
+      .error { color: var(--accent); font-size: 0.9rem; }
+      .submit { margin-top: 1.1rem; width: 100%; height: 2.75rem; border: 0; border-radius: 999px; background: var(--accent); color: var(--bg); font-weight: 700; }
+      .hidden { display: none !important; }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      const KEY = "appshelf-custom-v1";
+      const MAP = "https://www.openstreetmap.org/export/embed.html?bbox=-105.35%2C39.55%2C-104.70%2C39.90&layer=mapnik";
+      const APPS = [
+        { id: "pong", name: "Pong", blurb: "Keep the ball in play with a mouse, a finger, or the arrow keys.", category: "Play", url: "embeds/pong.html", remote: false },
+        { id: "memory", name: "Memory", blurb: "Flip the cards and match every pair.", category: "Play", url: "embeds/memory.html", remote: false },
+        { id: "sketch", name: "Sketch", blurb: "Draw on a dark pad. Your lines stay in this browser.", category: "Play", url: "embeds/sketch.html", remote: false },
+        { id: "circuits", name: "Circuits", blurb: "Build a DC circuit and watch the current move.", category: "Learn", url: "https://phet.colorado.edu/sims/html/circuit-construction-kit-dc/latest/circuit-construction-kit-dc_en.html", remote: true },
+        { id: "orbits", name: "Orbits", blurb: "Place planets and see how gravity holds them.", category: "Learn", url: "https://phet.colorado.edu/sims/html/gravity-and-orbits/latest/gravity-and-orbits_en.html", remote: true },
+        { id: "atoms", name: "Atoms", blurb: "Assemble protons, neutrons, and electrons.", category: "Learn", url: "https://phet.colorado.edu/sims/html/build-an-atom/latest/build-an-atom_en.html", remote: true },
+        { id: "matter", name: "Matter", blurb: "Heat and cool atoms through solid, liquid, and gas.", category: "Learn", url: "https://phet.colorado.edu/sims/html/states-of-matter/latest/states-of-matter_en.html", remote: true },
+        { id: "map", name: "Colorado Map", blurb: "A live map of the Front Range, from the foothills to the plains.", category: "Explore", url: MAP, remote: true },
+        { id: "solar", name: "Solar System", blurb: "Spin through the planets with NASA Eyes.", category: "Explore", url: "https://eyes.nasa.gov/apps/orrery/", remote: true },
+        { id: "calc", name: "Calculator", blurb: "Add, subtract, multiply, and divide.", category: "Tools", url: "embeds/calc.html", remote: false },
+        { id: "graph", name: "Graph Lab", blurb: "Plot functions on the Desmos calculator.", category: "Tools", url: "https://www.desmos.com/calculator", remote: true }
+      ];
+      const CATS = ["All", "Play", "Learn", "Explore", "Tools", "Yours"];
+      const ICONS = {
+        pong: '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/>',
+        memory: '<rect x="3" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/>',
+        sketch: '<path d="M4 20l4-1L19 8l-3-3L5 16l-1 4z" fill="none" stroke="currentColor" stroke-width="2"/>',
+        circuits: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="currentColor" stroke-width="2"/>',
+        orbits: '<circle cx="12" cy="12" r="3" fill="currentColor"/><ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="currentColor" stroke-width="2"/>',
+        atoms: '<circle cx="12" cy="12" r="2" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" fill="none" stroke="currentColor" stroke-width="2"/>',
+        matter: '<path d="M8 16a4 4 0 0 1 8 0c2 0 4 1 4 3H4c0-2 2-3 4-3z" fill="none" stroke="currentColor" stroke-width="2"/>',
+        map: '<path d="M9 4l-5 2v14l5-2 6 2 5-2V4l-5 2-6-2z" fill="none" stroke="currentColor" stroke-width="2"/>',
+        solar: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke="currentColor" stroke-width="2"/>',
+        calc: '<rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>',
+        graph: '<path d="M4 19V5M4 19h16M7 15l4-5 3 3 5-7" fill="none" stroke="currentColor" stroke-width="2"/>',
+        custom: '<path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" fill="none" stroke="currentColor" stroke-width="2"/>'
+      };
+
+      let filter = "All";
+      let query = "";
+      let adding = false;
+      let openId = new URLSearchParams(location.search).get("app") || "";
+      let reloadKey = 0;
+      let custom = loadCustom();
+
+      function loadCustom() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(KEY) || "[]");
+          return Array.isArray(parsed) ? parsed.filter((item) => item && item.id && item.url && item.name) : [];
+        } catch { return []; }
+      }
+      function saveCustom() { localStorage.setItem(KEY, JSON.stringify(custom)); }
+      function library() {
+        return APPS.concat(custom.map((item) => ({ ...item, category: "Yours", remote: true, custom: true })));
+      }
+      function safeUrl(raw) {
+        try {
+          const url = new URL(raw.trim());
+          if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+          return url.toString();
+        } catch { return ""; }
+      }
+      function hostOf(url) {
+        try { return new URL(url, location.href).host || "Embedded here"; } catch { return url; }
+      }
+      function icon(id) {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[id] || ICONS.custom) + "</svg>";
+      }
+      function setOpen(id) {
+        openId = id;
+        const params = new URLSearchParams(location.search);
+        if (id) params.set("app", id); else params.delete("app");
+        const next = params.toString();
+        history.pushState({}, "", next ? "?" + next : location.pathname);
+        render();
+      }
+
+      function card(app) {
+        return (
+          '<article class="card">' +
+          '<button class="open" type="button" data-open="' + app.id + '" aria-label="Open ' + escapeAttr(app.name) + '"></button>' +
+          '<span class="mark">' + icon(app.custom ? "custom" : app.id) + "</span>" +
+          "<h3>" + escapeHtml(app.name) + "</h3>" +
+          "<p>" + escapeHtml(app.blurb || "") + "</p>" +
+          '<p class="tag">' + (app.remote ? "Embedded site" : "On this shelf") + "</p>" +
+          (app.custom ? '<button class="remove" type="button" data-remove="' + app.id + '">Remove</button>' : "") +
+          "</article>"
+        );
+      }
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "\u0026amp;")
+          .replace(/</g, "\u0026lt;")
+          .replace(/>/g, "\u0026gt;")
+          .replace(/"/g, "\u0026quot;");
+      }
+      function escapeAttr(value) {
+        return escapeHtml(value).replace(/'/g, "\u0026#39;");
+      }
+
+      function shelf() {
+        const needle = query.trim().toLowerCase();
+        const items = library().filter((app) => {
+          if (filter !== "All" && app.category !== filter) return false;
+          if (!needle) return true;
+          return (app.name + " " + app.blurb + " " + app.category).toLowerCase().includes(needle);
+        });
+        const groups = needle || filter !== "All"
+          ? [{ title: needle ? "Results" : filter, items }]
+          : ["Play", "Learn", "Explore", "Tools", "Yours"].map((title) => ({
+              title,
+              items: items.filter((app) => app.category === title)
+            }));
+        const body = groups.every((group) => group.items.length === 0)
+          ? '<div class="empty"><h2>Nothing on this shelf</h2><p class="note">Try another word, or add a site of your own.</p><p><button class="add" type="button" data-add>Add an app</button></p></div>'
+          : groups.map((group) => {
+              if (!group.items.length && group.title !== "Yours" && !needle && filter === "All") return "";
+              const inner = group.items.length
+                ? '<div class="grid">' + group.items.map(card).join("") + "</div>"
+                : '<p class="note">No saved apps yet. Add a web address and it opens inside the shelf.</p>';
+              return "<section><h2>" + group.title + "</h2>" + inner + "</section>";
+            }).join("");
+        return (
+          '<div class="wrap"><header class="top"><div><p class="kicker">Shelf</p><h1>App Shelf</h1>' +
+          '<p class="lede">Tap an app. Its site opens in this page, not a new tab.</p></div>' +
+          '<button class="add" type="button" data-add>Add an app</button></header>' +
+          '<label class="search"><span aria-hidden="true">⌕</span><span class="hidden">Search apps</span>' +
+          '<input id="q" placeholder="Search the shelf" value="' + escapeAttr(query) + '" /></label>' +
+          '<div class="chips">' + CATS.map((name) =>
+            '<button class="chip' + (filter === name ? " on" : "") + '" type="button" data-filter="' + name + '">' + name + "</button>"
+          ).join("") + "</div>" + body + "</div>" + (adding ? dialog() : "")
+        );
+      }
+
+      function dialog() {
+        return (
+          '<div class="scrim"><form class="dialog" id="add-form"><div style="display:flex;justify-content:space-between;gap:1rem">' +
+          "<div><h2>Add an app</h2><p class=\"note\">Paste a site. Tapping it embeds that page. Some sites refuse to be framed.</p></div>" +
+          '<button type="button" data-close aria-label="Close" style="height:2.75rem;width:2.75rem;border:0;background:transparent">×</button></div>' +
+          '<label>Name<input class="field" name="name" maxlength="40" required /></label>' +
+          '<label>Site address<input class="field" name="url" placeholder="https://" required /></label>' +
+          '<label>Note<input class="field" name="blurb" maxlength="120" /></label>' +
+          '<p class="error" id="form-error"></p><button class="submit" type="submit">Put it on the shelf</button></form></div>'
+        );
+      }
+
+      function viewer(app) {
+        const joiner = app.url.includes("?") ? "&" : "?";
+        const src = reloadKey ? app.url + joiner + "r=" + reloadKey : app.url;
+        return (
+          '<div class="viewer"><header class="bar"><button type="button" data-back>← Shelf</button>' +
+          '<div class="titles"><strong>' + escapeHtml(app.name) + "</strong><span>" +
+          escapeHtml(app.remote ? hostOf(app.url) : "Embedded here") + "</span></div>" +
+          '<button type="button" data-reload aria-label="Reload this app">↻</button>' +
+          (app.remote ? '<a href="' + escapeAttr(app.url) + '" target="_blank" rel="noreferrer" aria-label="Open in a new tab">↗</a>' : "") +
+          (app.custom ? '<button type="button" data-remove="' + app.id + '" aria-label="Remove">Remove</button>' : "") +
+          '</header><div class="stage"><div class="loading" id="loading">Opening ' + escapeHtml(app.name) + "…</div>" +
+          '<iframe title="' + escapeAttr(app.name) + '" src="' + escapeAttr(src) + '" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-modals" allow="fullscreen; accelerometer; autoplay"></iframe></div></div>'
+        );
+      }
+
+      function render() {
+        const root = document.getElementById("app");
+        const focus = document.activeElement && document.activeElement.id === "q";
+        const pos = focus ? document.activeElement.selectionStart : null;
+        const app = library().find((item) => item.id === openId);
+        root.innerHTML = app ? viewer(app) : shelf();
+        const q = document.getElementById("q");
+        if (q && (focus || query)) {
+          if (focus) {
+            q.focus();
+            if (pos !== null) q.setSelectionRange(pos, pos);
+          }
+        }
+        const frame = root.querySelector("iframe");
+        if (frame) frame.addEventListener("load", () => {
+          const label = document.getElementById("loading");
+          if (label) label.classList.add("hidden");
+        });
+      }
+
+      document.getElementById("app").addEventListener("click", (event) => {
+        const target = event.target.closest("[data-open],[data-filter],[data-add],[data-close],[data-back],[data-reload],[data-remove]");
+        if (!target) return;
+        if (target.dataset.open) setOpen(target.dataset.open);
+        if (target.dataset.filter) { filter = target.dataset.filter; render(); }
+        if (target.hasAttribute("data-add")) { adding = true; render(); }
+        if (target.hasAttribute("data-close") || target.hasAttribute("data-back")) {
+          adding = false;
+          if (target.hasAttribute("data-back")) openId = "";
+          if (target.hasAttribute("data-back")) {
+            const params = new URLSearchParams(location.search);
+            params.delete("app");
+            history.pushState({}, "", location.pathname);
+          }
+          render();
+        }
+        if (target.hasAttribute("data-reload")) { reloadKey += 1; render(); }
+        if (target.dataset.remove) {
+          custom = custom.filter((item) => item.id !== target.dataset.remove);
+          saveCustom();
+          if (openId === target.dataset.remove) openId = "";
+          render();
+        }
+      });
+      document.getElementById("app").addEventListener("input", (event) => {
+        if (event.target.id === "q") {
+          query = event.target.value;
+          const start = event.target.selectionStart;
+          render();
+          const q = document.getElementById("q");
+          if (q) { q.focus(); q.setSelectionRange(start, start); }
+        }
+      });
+      document.getElementById("app").addEventListener("submit", (event) => {
+        if (event.target.id !== "add-form") return;
+        event.preventDefault();
+        const data = new FormData(event.target);
+        const name = String(data.get("name") || "").trim();
+        const url = safeUrl(String(data.get("url") || ""));
+        const error = document.getElementById("form-error");
+        if (!name) { error.textContent = "Give the app a name."; return; }
+        if (!url) { error.textContent = "Use a full address that starts with http:// or https://."; return; }
+        const app = {
+          id: "custom-" + crypto.randomUUID(),
+          name: name.slice(0, 40),
+          url,
+          blurb: String(data.get("blurb") || "").trim().slice(0, 120) || "A site you added to the shelf.",
+          custom: true
+        };
+        custom = [app].concat(custom);
+        saveCustom();
+        adding = false;
+        filter = "Yours";
+        setOpen(app.id);
+      });
+      window.addEventListener("popstate", () => {
+        openId = new URLSearchParams(location.search).get("app") || "";
+        render();
+      });
+      window.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        if (adding) { adding = false; render(); }
+        else if (openId) setOpen("");
+      });
+      render();
+    </script>
+  </body>
+</html>

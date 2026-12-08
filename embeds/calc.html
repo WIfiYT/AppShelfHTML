@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calculator</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #14120e;
+        color: #f4ecdf;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+      main {
+        max-width: 380px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-family: ui-serif, Georgia, serif;
+        font-size: 22px;
+        font-weight: 560;
+      }
+      #screen {
+        background: #221e18;
+        border-radius: 18px;
+        min-height: 88px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        padding: 16px 18px;
+        font-size: 40px;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px #3c342a;
+      }
+      .keys {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 12px;
+      }
+      button {
+        min-height: 58px;
+        border: 0;
+        border-radius: 16px;
+        background: #2c271f;
+        color: #f4ecdf;
+        font-size: 22px;
+      }
+      button.op {
+        background: #e07a3d;
+        color: #14120e;
+        font-weight: 700;
+      }
+      button.wide {
+        grid-column: span 2;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Calculator</h1>
+      <div id="screen">0</div>
+      <div class="keys" id="keys"></div>
+    </main>
+    <script>
+      const screen = document.getElementById("screen");
+      const keys = [
+        ["AC", "fn"],
+        ["+/−", "fn"],
+        ["%", "fn"],
+        ["÷", "op"],
+        ["7", "n"],
+        ["8", "n"],
+        ["9", "n"],
+        ["×", "op"],
+        ["4", "n"],
+        ["5", "n"],
+        ["6", "n"],
+        ["−", "op"],
+        ["1", "n"],
+        ["2", "n"],
+        ["3", "n"],
+        ["+", "op"],
+        ["0", "n", "wide"],
+        [".", "n"],
+        ["=", "op"],
+      ];
+      let display = "0";
+      let stored = null;
+      let operator = null;
+      let fresh = true;
+
+      function render() {
+        screen.textContent = display;
+      }
+      function format(n) {
+        if (typeof n === "string") return n;
+        if (!Number.isFinite(n)) return "Error";
+        const rounded = Math.round(n * 1e8) / 1e8;
+        let text =
+          Math.abs(rounded) >= 1e10 || (Math.abs(rounded) > 0 && Math.abs(rounded) < 1e-6)
+            ? rounded.toExponential(4)
+            : String(rounded);
+        if (text.length > 12) text = Number(rounded).toExponential(4);
+        return text;
+      }
+      function apply(a, b, op) {
+        const x = Number(a);
+        const y = Number(b);
+        if (op === "+") return x + y;
+        if (op === "−") return x - y;
+        if (op === "×") return x * y;
+        if (op === "÷") return y === 0 ? "Error" : x / y;
+        return y;
+      }
+      function commit(nextOp) {
+        if (display === "Error") return;
+        if (operator && stored !== null && !fresh) {
+          const result = apply(stored, display, operator);
+          display = format(result);
+          stored = display === "Error" ? null : display;
+        } else {
+          stored = display;
+        }
+        operator = nextOp;
+        fresh = true;
+        render();
+      }
+      function press(label) {
+        if (label === "AC") {
+          display = "0";
+          stored = null;
+          operator = null;
+          fresh = true;
+          render();
+          return;
+        }
+        if (display === "Error" && label !== "AC") return;
+        if (label === "+/−") {
+          if (display !== "0") display = display.startsWith("-") ? display.slice(1) : "-" + display;
+          fresh = false;
+          render();
+          return;
+        }
+        if (label === "%") {
+          display = format(Number(display) / 100);
+          fresh = true;
+          render();
+          return;
+        }
+        if ("÷×−+".includes(label)) {
+          commit(label);
+          return;
+        }
+        if (label === "=") {
+          if (!operator || stored === null) return;
+          display = format(apply(stored, display, operator));
+          stored = null;
+          operator = null;
+          fresh = true;
+          render();
+          return;
+        }
+        if (label === ".") {
+          if (fresh) {
+            display = "0.";
+            fresh = false;
+          } else if (!display.includes(".")) display += ".";
+          render();
+          return;
+        }
+        if (fresh) {
+          display = label;
+          fresh = false;
+        } else if (display.length < 12) {
+          display = display === "0" ? label : display + label;
+        }
+        render();
+      }
+
+      const root = document.getElementById("keys");
+      keys.forEach(([label, kind, wide]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = label;
+        if (kind === "op") btn.classList.add("op");
+        if (wide) btn.classList.add("wide");
+        btn.addEventListener("click", () => press(label));
+        root.appendChild(btn);
+      });
+    </script>
+  </body>
+</html>

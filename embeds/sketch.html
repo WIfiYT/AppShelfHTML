@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sketch</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #14120e;
+        color: #f4ecdf;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+      }
+      h1 {
+        margin: 0 8px 0 0;
+        font-family: ui-serif, Georgia, serif;
+        font-size: 22px;
+      }
+      button {
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 999px;
+        border: 1px solid #3c342a;
+        background: #221e18;
+        color: #f4ecdf;
+      }
+      button.on {
+        outline: 2px solid #e07a3d;
+      }
+      button.clear {
+        margin-left: auto;
+        padding: 0 14px;
+        background: #e07a3d;
+        color: #14120e;
+        border: 0;
+        font-weight: 650;
+      }
+      canvas {
+        display: block;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+        touch-action: none;
+        background: #221e18;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Sketch</h1>
+      <button type="button" data-ink="#f4ecdf" class="on" aria-label="Paper ink"></button>
+      <button type="button" data-ink="#e07a3d" aria-label="Orange ink"></button>
+      <button type="button" data-ink="#b3a48e" aria-label="Sand ink"></button>
+      <button type="button" data-ink="#14120e" aria-label="Ink black"></button>
+      <button type="button" class="clear" id="clear">Clear</button>
+    </header>
+    <canvas id="c"></canvas>
+    <script>
+      const canvas = document.getElementById("c");
+      const ctx = canvas.getContext("2d");
+      const inks = document.querySelectorAll("[data-ink]");
+      let ink = "#f4ecdf";
+      let drawing = false;
+      let last = null;
+      let dpr = 1;
+
+      inks.forEach((btn) => {
+        btn.style.background = btn.dataset.ink;
+        btn.addEventListener("click", () => {
+          ink = btn.dataset.ink;
+          inks.forEach((other) => other.classList.toggle("on", other === btn));
+        });
+      });
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const snap = ctx.getImageData(0, 0, canvas.width || 1, canvas.height || 1);
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        canvas.width = Math.max(1, Math.floor(w * dpr));
+        canvas.height = Math.max(1, Math.floor(h * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (snap.width > 1) {
+          const back = document.createElement("canvas");
+          back.width = snap.width;
+          back.height = snap.height;
+          back.getContext("2d").putImageData(snap, 0, 0);
+          ctx.drawImage(back, 0, 0, w, h);
+        }
+      }
+      new ResizeObserver(resize).observe(canvas);
+
+      function point(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+      function stroke(to) {
+        if (!last) return;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+        last = to;
+      }
+      canvas.addEventListener("pointerdown", (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        drawing = true;
+        last = point(e);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        stroke(point(e));
+      });
+      canvas.addEventListener("pointerup", () => {
+        drawing = false;
+        last = null;
+      });
+      document.getElementById("clear").addEventListener("click", () => {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+      });
+    </script>
+  </body>
+</html>
